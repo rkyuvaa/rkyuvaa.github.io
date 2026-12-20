@@ -1,41 +1,33 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, ShieldCheck, ChevronRight } from 'lucide-react';
 import HeroBannerSlider from './HeroBannerSlider';
 
 export default function Hero({ onOpenDemo }) {
+  const [themeRgb, setThemeRgb] = useState({ r: 0, g: 168, b: 107 });
+  const themeColor = `rgb(${themeRgb.r}, ${themeRgb.g}, ${themeRgb.b})`;
+
   return (
-    <section className="relative pt-28 pb-14 lg:pt-32 lg:pb-20 overflow-hidden bg-white mesh-hero">
-      {/* ── Refined Green Vignette & Atmospheric Background ────────────── */}
+    <section className="relative pt-28 pb-14 lg:pt-32 lg:pb-20 overflow-hidden bg-white">
+      {/* ── Dynamic Banner-Matched Theme Backdrop (Hero Section Only) ─── */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        {/* Soft radial vignette around perimeter (white center, gentle mint-green fade) */}
+        {/* Smoothly interpolated solid theme tint layer */}
         <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(ellipse at 50% 50%, rgba(255, 255, 255, 0) 42%, rgba(232, 247, 239, 0.40) 78%, rgba(0, 200, 83, 0.04) 100%)',
-          }}
+          className="absolute inset-0 transition-colors duration-700 ease-out"
+          style={{ backgroundColor: themeColor, opacity: 0.14 }}
         />
 
-        {/* Subtle pale-green atmospheric glow behind left content */}
+        {/* Soft white radial vignette keeping text crisp and glowing toward edges */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(circle at 18% 48%, rgba(0, 168, 107, 0.065) 0%, transparent 55%)',
-          }}
-        />
-
-        {/* Luminous soft green glow behind product showcase image */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(circle at 78% 50%, rgba(0, 200, 83, 0.075) 0%, rgba(0, 59, 45, 0.025) 50%, transparent 68%)',
+              'radial-gradient(ellipse at 28% 48%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.72) 55%, rgba(255, 255, 255, 0.35) 100%)',
           }}
         />
 
         {/* Subtle engineering grid texture */}
-        <div className="absolute inset-0 grid-pattern opacity-40" />
+        <div className="absolute inset-0 grid-pattern opacity-35" />
       </div>
 
       {/* ── Main Container ─────────────────────────────────────────────────── */}
@@ -126,7 +118,7 @@ export default function Hero({ onOpenDemo }) {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6, delay: 0.16 }}
           >
-            <HeroBannerSlider />
+            <HeroBannerSlider onThemeColorChange={setThemeRgb} />
           </motion.div>
 
         </div>

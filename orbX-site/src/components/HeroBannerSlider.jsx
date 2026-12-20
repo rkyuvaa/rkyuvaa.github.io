@@ -46,44 +46,110 @@ const SLIDES = [
   { webp: smeWebP,        png: smePng,        label: 'SME Management Suite',       color: '#ca8a04' },
 ];
 
-const AUTO_INTERVAL = 4500;
+const AUTO_INTERVAL = 2000;
 
-// ─── Lazy preloader: prioritizes initial page render ──────────────────────
-function useImagePreloader() {
+function hexToRgb(hex) {
+  const clean = hex.replace('#', '');
+  const n = parseInt(clean, 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+function rgbToHex({ r, g, b }) {
+  return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+
+function extractDominantColor(img, fallbackHex) {
+  try {
+    const canvas = document.createElement('canvas');
+    const size = 48;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return hexToRgb(fallbackHex);
+    ctx.drawImage(img, 0, 0, size, size);
+    const { data } = ctx.getImageData(0, 0, size, size);
+
+    let rSum = 0, gSum = 0, bSum = 0, weightSum = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+      if (a < 128) continue;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const sat = max === 0 ? 0 : (max - min) / max;
+      const lum = (r + g + b) / 3;
+      if (lum > 230 || lum < 25 || sat < 0.22) continue;
+      const weight = sat * sat * (1 - Math.abs(lum - 130) / 150);
+      rSum += r * weight;
+      gSum += g * weight;
+      bSum += b * weight;
+      weightSum += weight;
+    }
+    if (weightSum > 0.5) {
+      return {
+        r: Math.round(rSum / weightSum),
+        g: Math.round(gSum / weightSum),
+        b: Math.round(bSum / weightSum),
+      };
+    }
+  } catch {
+    // Fallback cleanly if canvas read fails
+  }
+  return hexToRgb(fallbackHex);
+}
+
+// ─── Eager background preloader & decoder for zero-flash transitions ──────
+function useImagePreloader(onColorExtracted) {
   useEffect(() => {
-    // Delay preloading next slides until after initial paint & idle
+    let cancelled = false;
     const preload = () => {
-      const nextBatch = [1, 2];
-      nextBatch.forEach((idx) => {
+      SLIDES.forEach((slide, idx) => {
         const img = new window.Image();
-        img.src = SLIDES[idx].webp;
+        img.src = slide.webp;
+        img.onload = () => {
+          if (cancelled) return;
+          const rgb = extractDominantColor(img, slide.color);
+          onColorExtracted(idx, rgb);
+          if (typeof img.decode === 'function') {
+            img.decode().catch(() => {});
+          }
+        };
       });
-      // Preload remaining slides later
-      setTimeout(() => {
-        for (let i = 3; i < SLIDES.length; i++) {
-          const img = new window.Image();
-          img.src = SLIDES[i].webp;
-        }
-      }, 2500);
     };
 
     if ('requestIdleCallback' in window) {
-      const handle = window.requestIdleCallback(preload, { timeout: 2000 });
-      return () => window.cancelIdleCallback(handle);
-    } else {
-      const timer = setTimeout(preload, 1200);
-      return () => clearTimeout(timer);
+      const handle = window.requestIdleCallback(preload, { timeout: 800 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(handle);
+      };
     }
-  }, []);
+    const timer = setTimeout(preload, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [onColorExtracted]);
 }
 
-export default function HeroBannerSlider() {
+export default function HeroBannerSlider({ onThemeColorChange }) {
   const [current, setCurrent]     = useState(0);
   const [paused, setPaused]       = useState(false);
   const [direction, setDirection] = useState(1);
+  const [extractedColors, setExtractedColors] = useState({});
   const timerRef = useRef(null);
 
-  useImagePreloader();
+  const handleColorExtracted = useCallback((idx, rgb) => {
+    setExtractedColors((prev) => (prev[idx] ? prev : { ...prev, [idx]: rgb }));
+  }, []);
+
+  useImagePreloader(handleColorExtracted);
+
+  const activeRgb = extractedColors[current] || hexToRgb(SLIDES[current].color);
+  const activeHex = rgbToHex(activeRgb);
+
+  useEffect(() => {
+    onThemeColorChange?.(activeRgb);
+  }, [activeRgb, onThemeColorChange]);
 
   const go = useCallback((next, dir = 1) => {
     setDirection(dir);
@@ -112,9 +178,24 @@ export default function HeroBannerSlider() {
   };
 
   const variants = {
-    enter:  (dir) => ({ opacity: 0, x: dir > 0 ? 32 : -32 }),
-    center: ()    => ({ opacity: 1, x: 0 }),
-    exit:   (dir) => ({ opacity: 0, x: dir > 0 ? -32 : 32 }),
+    enter: (dir) => ({
+      opacity: 0,
+      scale: 1.035,
+      x: dir > 0 ? 28 : -28,
+      zIndex: 2,
+    }),
+    center: () => ({
+      opacity: 1,
+      scale: 1,
+      x: 0,
+      zIndex: 2,
+    }),
+    exit: (dir) => ({
+      opacity: 0.9,
+      scale: 0.985,
+      x: dir > 0 ? -16 : 16,
+      zIndex: 1,
+    }),
   };
 
   const slide = SLIDES[current];
@@ -130,20 +211,19 @@ export default function HeroBannerSlider() {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {/* ── Soft, elegant green halo behind the image frame ───────── */}
+      {/* ── Dynamic ambient halo tinted to active banner's solid color ── */}
       <div
-        className="absolute -inset-4 sm:-inset-6 -z-10 rounded-[28px] blur-2xl sm:blur-3xl pointer-events-none opacity-80 transition-opacity"
+        className="absolute -inset-4 sm:-inset-6 -z-10 rounded-[28px] blur-2xl sm:blur-3xl pointer-events-none opacity-45 transition-colors duration-700"
         style={{
-          background:
-            'radial-gradient(ellipse at 50% 50%, rgba(0, 200, 83, 0.14) 0%, rgba(0, 59, 45, 0.05) 55%, transparent 75%)',
+          backgroundColor: activeHex,
         }}
       />
 
-      {/* ── Image Showcase Container ───────────────────────────────── */}
+      {/* ── Image Showcase Container (layered crossfade — zero blank white flash) ── */}
       <div
-        className="relative rounded-2xl sm:rounded-[22px] overflow-hidden border border-slate-200/80 bg-[#f8faf9] aspect-[16/9] shadow-[0_20px_50px_-12px_rgba(2,48,32,0.12),0_4px_16px_-2px_rgba(0,0,0,0.04)]"
+        className="relative rounded-2xl sm:rounded-[22px] overflow-hidden border border-slate-200/80 bg-slate-900 aspect-[16/9] shadow-[0_20px_50px_-12px_rgba(15,23,42,0.18),0_4px_16px_-2px_rgba(0,0,0,0.06)]"
       >
-        <AnimatePresence mode="wait" custom={direction}>
+        <AnimatePresence initial={false} custom={direction}>
           <motion.div
             key={current}
             custom={direction}
@@ -151,19 +231,19 @@ export default function HeroBannerSlider() {
             initial="enter"
             animate="center"
             exit="exit"
-            transition={{ duration: 0.42, ease: [0.25, 1, 0.5, 1] }}
-            className="w-full h-full"
+            transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute inset-0 w-full h-full will-change-transform"
           >
-            <picture>
+            <picture className="w-full h-full block">
               <source srcSet={slide.webp} type="image/webp" />
               <img
                 src={slide.png}
                 alt={slide.label}
                 width={1672}
                 height={941}
-                loading={current === 0 ? 'eager' : 'lazy'}
+                loading="eager"
                 fetchPriority={current === 0 ? 'high' : 'auto'}
-                decoding={current === 0 ? 'sync' : 'async'}
+                decoding="async"
                 className="w-full h-full object-cover object-center block"
                 draggable={false}
               />
@@ -178,12 +258,12 @@ export default function HeroBannerSlider() {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 3 }}
-            transition={{ duration: 0.28, delay: 0.12 }}
-            className="absolute bottom-3 left-3 sm:bottom-3.5 sm:left-3.5 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/60 backdrop-blur-md border border-white/15 shadow-sm"
+            transition={{ duration: 0.24 }}
+            className="absolute bottom-3 left-3 sm:bottom-3.5 sm:left-3.5 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/65 backdrop-blur-md border border-white/15 shadow-sm"
           >
             <span
-              className="w-2 h-2 rounded-full flex-shrink-0"
-              style={{ backgroundColor: slide.color }}
+              className="w-2 h-2 rounded-full flex-shrink-0 transition-colors duration-500"
+              style={{ backgroundColor: activeHex }}
             />
             <span className="text-[11px] sm:text-xs font-semibold text-white tracking-wide">
               {slide.label}
@@ -217,9 +297,10 @@ export default function HeroBannerSlider() {
             key={i}
             onClick={() => go(i, i > current ? 1 : -1)}
             aria-label={`Go to slide ${i + 1}`}
+            style={i === current ? { backgroundColor: activeHex } : undefined}
             className={`rounded-full transition-all duration-300 focus:outline-none ${
               i === current
-                ? 'w-6 sm:w-7 h-2 bg-[#023020]'
+                ? 'w-6 sm:w-7 h-2'
                 : 'w-2 h-2 bg-slate-300 hover:bg-slate-400'
             }`}
           />
