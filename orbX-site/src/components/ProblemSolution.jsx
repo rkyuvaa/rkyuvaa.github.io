@@ -107,22 +107,20 @@ export default function ProblemSolution({ onOpenDemo }) {
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const [currentScene, setCurrentScene] = useState(() => (prefersReducedMotion ? 3 : 0));
-  const [isPlaying, setIsPlaying]       = useState(false);
-  const [hasCompleted, setHasCompleted] = useState(() => prefersReducedMotion);
-  const sectionRef = useRef(null);
-  const timerRef   = useRef(null);
+  const sectionRef      = useRef(null);
+  const timerRef        = useRef(null);
+  const hasTriggeredRef = useRef(prefersReducedMotion);
 
   // ── Sequence engine ─────────────────────────────────────────────────
   const startAnimation = useCallback((from = 0) => {
     if (timerRef.current) clearTimeout(timerRef.current);
-    setIsPlaying(true); setHasCompleted(false); setCurrentScene(from);
+    hasTriggeredRef.current = true;
+    setCurrentScene(from);
 
     const play = (idx) => {
       setCurrentScene(idx);
       if (idx < SCENES.length - 1) {
         timerRef.current = setTimeout(() => play(idx + 1), SCENES[idx].duration);
-      } else {
-        timerRef.current = setTimeout(() => { setIsPlaying(false); setHasCompleted(true); }, SCENES[idx].duration);
       }
     };
     play(from);
@@ -133,21 +131,29 @@ export default function ProblemSolution({ onOpenDemo }) {
     if (prefersReducedMotion) return;
 
     const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting && !isPlaying && !hasCompleted) startAnimation(); },
-      { threshold: 0.20 }
+      ([entry]) => {
+        if (entry.isIntersecting && !hasTriggeredRef.current) {
+          startAnimation(0);
+        }
+      },
+      { threshold: 0.18 }
     );
     if (sectionRef.current) observer.observe(sectionRef.current);
+    return () => observer.disconnect();
+  }, [prefersReducedMotion, startAnimation]);
+
+  // Unmount-only timer cleanup
+  useEffect(() => {
     return () => {
-      observer.disconnect();
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [hasCompleted, isPlaying, prefersReducedMotion, startAnimation]);
+  }, []);
 
   const handleReplay  = () => { if (timerRef.current) clearTimeout(timerRef.current); startAnimation(0); };
   const jumpToScene   = (idx) => {
     if (timerRef.current) clearTimeout(timerRef.current);
-    setIsPlaying(false); setCurrentScene(idx);
-    setHasCompleted(idx === 3);
+    hasTriggeredRef.current = true;
+    setCurrentScene(idx);
   };
 
   const scene = SCENES[currentScene];
@@ -159,11 +165,8 @@ export default function ProblemSolution({ onOpenDemo }) {
     <section
       ref={sectionRef}
       id="problem-solution-experience"
-      className="bg-[#F7FAF8] relative w-full border-y border-slate-100/90 overflow-hidden"
-      style={{ paddingTop: 'calc(var(--navbar-h, 68px) + 3.5rem)', paddingBottom: '3.5rem' }}
+      className="bg-[#F7FAF8] relative w-full border-y border-slate-100/90 overflow-hidden pt-16 pb-12 sm:pt-20 sm:pb-14"
     >
-      {/* CSS variable for navbar height — keeps spacing semantic */}
-      <style>{`:root { --navbar-h: 68px; } @media (max-width:767px){ :root{ --navbar-h: 60px; } }`}</style>
 
       {/* Background decor */}
       <div className="absolute inset-0 dot-pattern opacity-40 pointer-events-none" />
@@ -172,7 +175,7 @@ export default function ProblemSolution({ onOpenDemo }) {
       <div className="container-orbx relative z-10">
 
         {/* ── Section header ─────────────────────────────────────────── */}
-        <div className="text-center max-w-3xl mx-auto space-y-3 mb-6 sm:mb-8">
+        <div className="text-center max-w-3xl mx-auto space-y-2.5 mb-4 sm:mb-6">
           <motion.div
             key={`badge-${currentScene}`}
             initial={{ opacity: 0, y: -6 }}
@@ -210,7 +213,7 @@ export default function ProblemSolution({ onOpenDemo }) {
         </div>
 
         {/* ── Step nav scrubber ──────────────────────────────────────── */}
-        <div className="max-w-xl mx-auto mb-6 sm:mb-8">
+        <div className="max-w-xl mx-auto mb-4 sm:mb-6">
           <div className="grid grid-cols-4 gap-1.5 sm:gap-2 bg-white/90 backdrop-blur-sm p-1.5 rounded-2xl border border-slate-200/80 shadow-sm">
             {SCENES.map((sc, idx) => {
               const active = currentScene === idx;
@@ -242,7 +245,7 @@ export default function ProblemSolution({ onOpenDemo }) {
             card layout layer. All elements share the same 1000×580
             coordinate space so lines and cards are perfectly aligned.
         ═══════════════════════════════════════════════════════════════ */}
-        <div className="hidden lg:block w-full rounded-3xl bg-white border border-slate-200/80 shadow-[0_20px_50px_rgba(2,48,32,0.06)] overflow-hidden relative">
+        <div className="hidden lg:block w-full max-w-5xl mx-auto rounded-3xl bg-white border border-slate-200/80 shadow-[0_20px_50px_rgba(2,48,32,0.06)] overflow-hidden relative">
 
           {/* Grid background */}
           <div className="absolute inset-0 grid-pattern opacity-50 pointer-events-none" />
@@ -255,14 +258,14 @@ export default function ProblemSolution({ onOpenDemo }) {
           />
 
           {/*
-            The SVG uses viewBox="0 0 1000 580" and is 100% wide.
-            All card positions, lines, foreignObjects share this space.
-            The SVG grows/shrinks proportionally — no clipping ever.
+            The SVG uses viewBox="0 0 1000 580" and scales proportionally
+            inside maxHeight: min(500px, 58vh) so all 7 cards remain visible.
           */}
           <svg
             viewBox={`0 0 ${VB_W} ${VB_H}`}
+            preserveAspectRatio="xMidYMid meet"
             className="w-full h-auto block"
-            style={{ minHeight: 420, maxHeight: 680 }}
+            style={{ maxHeight: 'min(500px, 58vh)' }}
             aria-hidden="false"
           >
             <defs>
@@ -390,16 +393,11 @@ export default function ProblemSolution({ onOpenDemo }) {
                 <motion.foreignObject
                   key={node.id}
                   x={r.x} y={r.y} width={r.w} height={r.h}
-                  initial={{ opacity: 0, scale: 0.82 }}
-                  animate={{
-                    opacity: 1,
-                    scale: 1,
-                    y: isTool && currentScene === 0 ? [0, -3, 0] : 0,
-                  }}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
                   transition={{
-                    opacity: { duration: 0.28, delay: idx * 0.05 },
-                    scale:   { duration: 0.28, delay: idx * 0.05 },
-                    y: isTool ? { repeat: Infinity, duration: 3 + idx * 0.35, ease: 'easeInOut' } : {},
+                    opacity: { duration: 0.28, delay: idx * 0.04 },
+                    scale:   { duration: 0.28, delay: idx * 0.04 },
                   }}
                   style={{ overflow: 'visible' }}
                 >

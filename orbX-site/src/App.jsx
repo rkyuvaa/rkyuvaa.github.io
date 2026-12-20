@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { MotionConfig } from 'framer-motion';
+import Lenis from 'lenis';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import ProblemSolution from './components/ProblemSolution';
@@ -26,8 +28,51 @@ export default function App() {
   const openDemo = () => setDemoOpen(true);
   const closeDemo = () => setDemoOpen(false);
 
+  useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    const lenis = new Lenis({
+      lerp: 0.085,
+      smoothWheel: true,
+      wheelMultiplier: 0.95,
+    });
+
+    let rafId = 0;
+    const raf = (time) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
+
+    const handleAnchorClick = (e) => {
+      const link = e.target.closest('a[href^="#"]');
+      if (!link) return;
+      const hash = link.getAttribute('href');
+      if (!hash || hash === '#') {
+        e.preventDefault();
+        lenis.scrollTo(0, { duration: 1.0 });
+        return;
+      }
+      const target = document.querySelector(hash);
+      if (target) {
+        e.preventDefault();
+        lenis.scrollTo(target, { offset: -80, duration: 1.05 });
+      }
+    };
+
+    document.addEventListener('click', handleAnchorClick);
+    return () => {
+      document.removeEventListener('click', handleAnchorClick);
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+    };
+  }, []);
+
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <Navbar onOpenDemo={openDemo} />
       <main id="main-content">
         {/* 1. Hero Section */}
@@ -82,6 +127,6 @@ export default function App() {
       <Footer onOpenDemo={openDemo} />
       <OrbXAssistant onOpenDemo={openDemo} />
       <DemoModal isOpen={demoOpen} onClose={closeDemo} />
-    </>
+    </MotionConfig>
   );
 }
