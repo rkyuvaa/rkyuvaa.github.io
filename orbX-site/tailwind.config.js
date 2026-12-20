@@ -4,9 +4,10 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        jakarta: ['Plus Jakarta Sans', 'sans-serif'],
-        inter: ['Inter', 'sans-serif'],
+        sans: ['Comfortaa', 'system-ui', '-apple-system', 'sans-serif'],
+        comfortaa: ['Comfortaa', 'sans-serif'],
+        jakarta: ['Comfortaa', 'sans-serif'],
+        inter: ['Comfortaa', 'sans-serif'],
       },
       colors: {
         brand: {
