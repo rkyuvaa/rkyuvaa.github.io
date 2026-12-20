@@ -4,7 +4,7 @@ import HeroBannerSlider from './HeroBannerSlider';
 
 export default function Hero({ onOpenDemo }) {
   return (
-    <section className="relative pt-28 pb-14 lg:pt-32 lg:pb-18 overflow-hidden bg-white mesh-hero">
+    <section className="relative pt-28 pb-14 lg:pt-32 lg:pb-20 overflow-hidden bg-white mesh-hero">
       {/* ── Refined Green Vignette & Atmospheric Background ────────────── */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         {/* Soft radial vignette around perimeter (white center, gentle mint-green fade) */}
@@ -43,7 +43,7 @@ export default function Hero({ onOpenDemo }) {
         <div className="grid lg:grid-cols-12 gap-8 lg:gap-8 xl:gap-10 items-center">
 
           {/* ── Left Column: Value Proposition & CTAs (5 cols) ─────────────── */}
-          <div className="lg:col-span-5 space-y-5 sm:space-y-5.5 text-left">
+          <div className="lg:col-span-5 space-y-5 sm:space-y-6 text-left">
 
             {/* 1. Category Badge (Compact 20–25% reduction) */}
             <motion.div
@@ -86,7 +86,7 @@ export default function Hero({ onOpenDemo }) {
             >
               <button
                 onClick={onOpenDemo}
-                className="group px-6.5 py-3 rounded-xl bg-[#023020] hover:bg-[#011a12] text-white font-semibold text-sm shadow-lg shadow-[#023020]/20 flex items-center justify-center gap-2.5 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                className="group px-7 py-3 rounded-xl bg-[#023020] hover:bg-[#011a12] text-white font-semibold text-sm shadow-lg shadow-[#023020]/20 flex items-center justify-center gap-2.5 transition-all hover:scale-[1.02] active:scale-[0.98]"
               >
                 <span>Book a Demo</span>
                 <ArrowRight size={16} className="text-[#00a86b] transition-transform group-hover:translate-x-1" />
@@ -94,7 +94,7 @@ export default function Hero({ onOpenDemo }) {
 
               <a
                 href="#products"
-                className="px-5.5 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm border border-slate-200 shadow-sm flex items-center justify-center gap-2 transition-all hover:border-slate-300"
+                className="px-6 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm border border-slate-200 shadow-sm flex items-center justify-center gap-2 transition-all hover:border-slate-300"
               >
                 <span>Explore OrbX</span>
                 <ChevronRight size={16} className="text-slate-400" />

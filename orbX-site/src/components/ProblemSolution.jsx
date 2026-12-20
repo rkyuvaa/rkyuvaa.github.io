@@ -1,10 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   MessageSquare, FileSpreadsheet, FileText, BookOpen, Fingerprint,
   StickyNote, CreditCard, AlertTriangle, ArrowRight,
   RotateCcw, ShoppingCart, Users, Briefcase,
-  TrendingUp, BarChart3, PackageCheck, Layers, XCircle
+  TrendingUp, BarChart3, PackageCheck, Layers
 } from 'lucide-react';
 import logoDark from '../assets/logo-orbx.png';
 
@@ -92,7 +92,6 @@ const chaosPills = [
 // ─── SVG card dimensions (in viewBox units) ──────────────────────────
 const CARD_W = 168;  // full width of card rectangle
 const CARD_H =  86;  // full height
-const CARD_RX =  12; // corner radius
 
 // Helper: get card rect top-left from center coords
 const cardRect = (cx, cy) => ({
@@ -103,30 +102,18 @@ const cardRect = (cx, cy) => ({
 });
 
 export default function ProblemSolution({ onOpenDemo }) {
-  const [currentScene, setCurrentScene] = useState(0);
-  const [isPlaying, setIsPlaying]       = useState(false);
-  const [hasCompleted, setHasCompleted] = useState(false);
-  const sectionRef = useRef(null);
-  const timerRef   = useRef(null);
-
   const prefersReducedMotion =
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // ── Viewport trigger ────────────────────────────────────────────────
-  useEffect(() => {
-    if (prefersReducedMotion) { setCurrentScene(3); setHasCompleted(true); return; }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting && !isPlaying && !hasCompleted) startAnimation(); },
-      { threshold: 0.20 }
-    );
-    if (sectionRef.current) observer.observe(sectionRef.current);
-    return () => observer.disconnect();
-  }, [hasCompleted, isPlaying, prefersReducedMotion]);
+  const [currentScene, setCurrentScene] = useState(() => (prefersReducedMotion ? 3 : 0));
+  const [isPlaying, setIsPlaying]       = useState(false);
+  const [hasCompleted, setHasCompleted] = useState(() => prefersReducedMotion);
+  const sectionRef = useRef(null);
+  const timerRef   = useRef(null);
 
   // ── Sequence engine ─────────────────────────────────────────────────
-  const startAnimation = (from = 0) => {
+  const startAnimation = useCallback((from = 0) => {
     if (timerRef.current) clearTimeout(timerRef.current);
     setIsPlaying(true); setHasCompleted(false); setCurrentScene(from);
 
@@ -139,7 +126,22 @@ export default function ProblemSolution({ onOpenDemo }) {
       }
     };
     play(from);
-  };
+  }, []);
+
+  // ── Viewport trigger ────────────────────────────────────────────────
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting && !isPlaying && !hasCompleted) startAnimation(); },
+      { threshold: 0.20 }
+    );
+    if (sectionRef.current) observer.observe(sectionRef.current);
+    return () => {
+      observer.disconnect();
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [hasCompleted, isPlaying, prefersReducedMotion, startAnimation]);
 
   const handleReplay  = () => { if (timerRef.current) clearTimeout(timerRef.current); startAnimation(0); };
   const jumpToScene   = (idx) => {
@@ -324,7 +326,7 @@ export default function ProblemSolution({ onOpenDemo }) {
                   markerEnd="url(#chaosArrow)" opacity="0.70" />
 
                 {/* Chaos problem pills — rendered as SVG foreignObjects */}
-                {chaosPills.map((pill, i) => (
+                {chaosPills.map((pill) => (
                   <motion.foreignObject
                     key={pill.text}
                     x={pill.svgX - 72} y={pill.svgY - 12}

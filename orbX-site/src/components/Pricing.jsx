@@ -51,7 +51,7 @@ export default function Pricing({ onOpenDemo }) {
               {/* Left: title */}
               <div className="flex-1 min-w-0">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#00c87f]">
-                  Complete Business Suite
+                  Core Business Suite
                 </span>
                 <h3 className="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">
                   OrbX Subscription
@@ -85,6 +85,8 @@ export default function Pricing({ onOpenDemo }) {
 
                 {/* View all plans trigger */}
                 <button
+                  type="button"
+                  aria-expanded={plansOpen}
                   onClick={() => setPlansOpen(v => !v)}
                   className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-bold text-[#00c87f] hover:text-white transition-colors group/plans"
                 >
@@ -109,7 +111,7 @@ export default function Pricing({ onOpenDemo }) {
                       transition={{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
                       className="overflow-hidden"
                     >
-                      <div className="bg-white/8 border border-white/15 rounded-2xl p-4 sm:text-right text-left backdrop-blur-sm">
+                      <div className="bg-white/[0.08] border border-white/15 rounded-2xl p-4 sm:text-right text-left backdrop-blur-sm">
                         <div className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#00c87f] mb-1">
                           OrbX Complete
                         </div>
@@ -129,7 +131,7 @@ export default function Pricing({ onOpenDemo }) {
 
             <div className="relative z-10 space-y-3">
               <div className="text-xs font-bold uppercase tracking-wider text-white/60">
-                Everything Included In Your Plan:
+                Included In Your Core Plan (Upgrade to Complete for All 10+ Modules):
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 {mainFeatures.map((feat, idx) => (

@@ -100,15 +100,16 @@ export default function HeroBannerSlider() {
     return () => clearInterval(timerRef.current);
   }, [paused, goNext]);
 
-  // Keyboard navigation
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'ArrowRight') goNext();
-      if (e.key === 'ArrowLeft')  goPrev();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [goNext, goPrev]);
+  // Keyboard navigation scoped to slider focus
+  const handleKeyDown = (e) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      goNext();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      goPrev();
+    }
+  };
 
   const variants = {
     enter:  (dir) => ({ opacity: 0, x: dir > 0 ? 32 : -32 }),
@@ -120,7 +121,12 @@ export default function HeroBannerSlider() {
 
   return (
     <div
-      className="relative select-none group w-full"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="OrbX Product Suites"
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      className="relative select-none group w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00a86b] rounded-2xl"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >

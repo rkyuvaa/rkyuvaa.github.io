@@ -72,8 +72,15 @@ export default function Navbar({ onOpenDemo }) {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
     };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setActiveDropdown(null);
+    };
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const handleMouseEnter = (name) => {
@@ -114,6 +121,9 @@ export default function Navbar({ onOpenDemo }) {
             onMouseLeave={handleMouseLeave}
           >
             <button
+              type="button"
+              aria-expanded={activeDropdown === 'products'}
+              onClick={() => setActiveDropdown(activeDropdown === 'products' ? null : 'products')}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl transition-colors ${
                 activeDropdown === 'products'
                   ? 'text-[#023020] bg-slate-50 font-semibold'
@@ -156,7 +166,7 @@ export default function Navbar({ onOpenDemo }) {
                               {p.name}
                             </span>
                             {p.badge && (
-                              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-[#00a86b]/10 text-[#00a86b]">
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#00a86b]/10 text-[#00a86b]">
                                 {p.badge}
                               </span>
                             )}
@@ -193,6 +203,9 @@ export default function Navbar({ onOpenDemo }) {
             onMouseLeave={handleMouseLeave}
           >
             <button
+              type="button"
+              aria-expanded={activeDropdown === 'industries'}
+              onClick={() => setActiveDropdown(activeDropdown === 'industries' ? null : 'industries')}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl transition-colors ${
                 activeDropdown === 'industries'
                   ? 'text-[#023020] bg-slate-50 font-semibold'
@@ -297,7 +310,7 @@ export default function Navbar({ onOpenDemo }) {
           </a>
           <button
             onClick={onOpenDemo}
-            className="group px-4.5 py-2.5 rounded-xl bg-[#023020] hover:bg-[#011a12] text-white font-semibold text-xs tracking-wide shadow-md shadow-[#023020]/20 flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98]"
+            className="group px-5 py-2.5 rounded-xl bg-[#023020] hover:bg-[#011a12] text-white font-semibold text-xs tracking-wide shadow-md shadow-[#023020]/20 flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98]"
           >
             <span>Book a Demo</span>
             <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5 text-[#00a86b]" />

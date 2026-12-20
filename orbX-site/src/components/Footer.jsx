@@ -85,7 +85,7 @@ export default function Footer({ onOpenDemo }) {
             </h4>
             <ul className="space-y-2 text-xs">
               <li><a href="#about" className="hover:text-[#00c87f] transition-colors">About OrbX</a></li>
-              <li><a href="#pricing" className="hover:text-[#00c87f] transition-colors">Pricing (₹2,000/mo)</a></li>
+              <li><a href="#pricing" className="hover:text-[#00c87f] transition-colors">Pricing (From ₹1,000/mo)</a></li>
               <li><a href="#contact" className="hover:text-[#00c87f] transition-colors">Contact Engineering</a></li>
               <li>
                 <button
