@@ -31,6 +31,7 @@
   section[id] { scroll-margin-top: 84px; }
   body {
     font-family: 'Comfortaa', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 500;
     color: #0f172a;
     background: #ffffff;
     -webkit-font-smoothing: antialiased;
@@ -39,11 +40,19 @@
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Comfortaa', sans-serif;
+    font-weight: 700;
     letter-spacing: -0.025em;
   }
   ::-webkit-scrollbar { width: 6px; }
   ::-webkit-scrollbar-track { background: #f8fafc; }
   ::-webkit-scrollbar-thumb { background: #023020; border-radius: 9999px; }
+}
+
+@layer utilities {
+  .font-light { font-weight: 500; }
+  .font-normal { font-weight: 500; }
+  .font-medium { font-weight: 600; }
+  .font-semibold, .font-bold, .font-extrabold { font-weight: 700; }
 }
 
 @keyframes float {
